@@ -9,15 +9,15 @@ DATA_DIR = BASE_DIR / 'data'
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 OPENROUTER_API_KEY = os.getenv('OPENROUTER_API_KEY', '').strip()
-OPENROUTER_MODEL = os.getenv('OPENROUTER_MODEL', 'openrouter/free').strip()
+OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "deepseek-ai/DeepSeek-V4-Flash").strip()
 # The former DeepSeek :free slug was retired. Keep the variable name for
 # backward compatibility, but default to a concrete currently-free model that
 # advertises response_format/structured output support. openrouter/free stays
 # the final reserve inside ai_writer.py.
-DEEPSEEK_MODEL = os.getenv('DEEPSEEK_MODEL', 'google/gemma-4-31b-it:free').strip()
+DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-ai/DeepSeek-V4-Pro").strip()
 # Prefer a larger concrete free model for editing/audit/repair. The workflow
 # preflight verifies this slug is still free before production generation.
-OPENROUTER_EDITOR_MODEL = os.getenv('OPENROUTER_EDITOR_MODEL', 'nvidia/nemotron-3-super-120b-a12b:free').strip()
+OPENROUTER_EDITOR_MODEL = os.getenv("OPENROUTER_EDITOR_MODEL", "Qwen/Qwen3.5-397B-A17B").strip()
 # Paid OpenAI is intentionally disabled project-wide. Keep compatibility names
 # because ai_writer.py still imports them, but never read an environment key.
 OPENAI_API_KEY = ''
