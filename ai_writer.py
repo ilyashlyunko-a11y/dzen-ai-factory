@@ -144,7 +144,7 @@ def _source_urls(topic: dict) -> list[str]:
 def _or_client():
     # Outer retry logic below knows the difference between malformed JSON and
     # a hard daily free-tier limit. SDK retries only multiplied 429 requests.
-    return OpenAI(api_key=OPENROUTER_API_KEY, base_url="https://openrouter.ai/api/v1", timeout=120, max_retries=0)
+    return OpenAI(api_key=OPENROUTER_API_KEY, base_url="https://foundation-models.api.cloud.ru/v1", timeout=120, max_retries=0)
 
 
 def _or_call(model: str, messages: list[dict], temperature: float = 0.2):
