@@ -238,7 +238,8 @@ def _yandex_json(prompt: str, role: str, temperature: float = 0.12, max_tokens: 
         },
         timeout=120,
     )
-    response.raise_for_status()
+    if not response.ok:
+    raise RuntimeError(f"YandexGPT error {response.status_code}: {response.text}")
     parsed = _extract(response.json()["result"]["alternatives"][0]["message"]["text"])
     if not isinstance(parsed, dict):
         raise ValueError(f"YandexGPT вернул некорректный JSON для роли: {role}")
