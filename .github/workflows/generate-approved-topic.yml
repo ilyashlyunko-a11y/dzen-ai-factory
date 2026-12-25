@@ -52,10 +52,10 @@ jobs:
         run: |
           {
             echo "OPENROUTER_API_KEY=$OPENROUTER_API_KEY"
-            echo "DEEPSEEK_MODEL=openrouter/free"
-            echo "OPENROUTER_MODEL=openrouter/free"
-            echo "OPENROUTER_EDITOR_MODEL=nvidia/nemotron-3-super-120b-a12b:free"
-            echo "YANDEX_API_KEY=$YANDEX_API_KEY"
+            echo "DEEPSEEK_MODEL=openai/gpt-oss-120b"
+            echo "OPENROUTER_MODEL=deepseek-ai/DeepSeek-V4.1-Flash-1214"
+            echo "OPENROUTER_EDITOR_MODEL=Qwen/Qwen3.5-397B-A17B"
+            echo "YANDEX_MODEL=yandexgpt-lite/latest"
             echo "YANDEX_FOLDER_ID=$YANDEX_FOLDER_ID"
             echo "YANDEX_MODEL=yandexgpt/latest"
             echo "TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN"
