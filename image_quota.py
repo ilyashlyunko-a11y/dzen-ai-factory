@@ -26,18 +26,58 @@ def _cloud_query(sql, params=None):
 
 
 def reserve_neurons(amount: float, limit: float = WORKERS_AI_DAILY_NEURON_LIMIT) -> bool:
-    """Генерация переведена на Cloud.ru Foundation Models, лимит Cloudflare больше не блокирует."""
-    return True
+    """Atomically reserve Workers AI neurons before image inference."""
+    amount = float(amount)
+    limit = float(limit)
+    if amount <= 0:
+        raise ValueError('Neuron reservation must be positive')
+    if amount > limit:
+        return False
+    if not cloud_enabled():
+        return False
+
+    now = datetime.now(timezone.utc)
+    day = now.date().isoformat()
+    result = _cloud_query(
+        """
+        INSERT INTO resource_usage(day,resource,used,updated_at)
+        VALUES(?,?,?,?)
+        ON CONFLICT(day,resource) DO UPDATE SET
+            used=resource_usage.used+excluded.used,
+            updated_at=excluded.updated_at
+        WHERE resource_usage.used + excluded.used <= ?
+        RETURNING used
+        """,
+        [day, WORKERS_AI_RESOURCE, amount, now.isoformat(), limit],
+    ) or {}
+    return bool(result.get('results', []))
 
 
 def status(limit: float = WORKERS_AI_DAILY_NEURON_LIMIT) -> dict:
-    """Возвращаем большой доступный лимит, чтобы image_batch собирал полный набор из 5 картинок."""
+    limit = float(limit)
+    if not cloud_enabled():
+        return {
+            'used': 0.0,
+            'limit': limit,
+            'remaining': limit,
+            'resource': WORKERS_AI_RESOURCE,
+            'mode': 'cloud_required',
+            'generation_limit': WORKERS_AI_DAILY_GENERATION_LIMIT,
+        }
+
+    day = datetime.now(timezone.utc).date().isoformat()
+    result = _cloud_query(
+        'SELECT used FROM resource_usage WHERE day=? AND resource=?',
+        [day, WORKERS_AI_RESOURCE],
+    ) or {}
+    rows = result.get('results', [])
+    used = float(rows[0].get('used', 0.0)) if rows else 0.0
     return {
-        'used': 0.0,
-        'limit': 100_000.0,
-        'remaining': 100_000.0,
-        'resource': 'cloudru_image_api',
-        'mode': 'cloudru_api',
+        'used': used,
+        'limit': limit,
+        'remaining': max(0.0, limit - used),
+        'resource': WORKERS_AI_RESOURCE,
+        'mode': 'enforced_shared_d1',
         'generation_limit': WORKERS_AI_DAILY_GENERATION_LIMIT,
-        'free_tier_limit': 100_000.0,
+        'free_tier_limit': WORKERS_AI_FREE_DAILY_NEURON_LIMIT,
     }
