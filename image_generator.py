@@ -17,8 +17,8 @@ from image_quota import FLUX_SCHNELL_NEURONS_PER_IMAGE, reserve_neurons
 
 OUT = Path('data/images')
 OUT.mkdir(parents=True, exist_ok=True)
-FLUX_MODEL = '@cf/black-forest-labs/flux-1-schnell'
-FLUX_STEPS = 4
+CLOUDRU_IMAGE_MODEL = os.getenv('CLOUDRU_IMAGE_MODEL', 'google/gemini-3.1-flash-lite-image').strip()
+CLOUDRU_BASE_URL = os.getenv('CLOUDRU_BASE_URL', 'https://foundation-models.api.cloud.ru/v1').strip().rstrip('/')
 
 log = logging.getLogger(__name__)
 
@@ -128,7 +128,7 @@ def _yandex_visual_plan(
     """Ask one visual editor call to map images to actual article sections."""
     api_key = os.getenv("YANDEX_API_KEY", "").strip()
     folder_id = os.getenv("YANDEX_FOLDER_ID", "").strip()
-    model = os.getenv("YANDEX_MODEL", "yandexgpt/latest").strip() or "yandexgpt/latest"
+    model = os.getenv("YANDEX_MODEL", "yandexgpt-5.1").strip() or "yandexgpt-5.1"
     if not api_key or not folder_id or "placeholder" in api_key.lower() or "placeholder" in folder_id.lower():
         return None
 
@@ -451,3 +451,123 @@ def make_contact_sheet(images: list[str | Path], output_path: str | Path, headli
     path.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(path, 'JPEG', quality=88, optimize=True)
     return path
+
+
+def _extract_image_bytes(payload: dict) -> bytes:
+    """Достаём картинку из ответа Cloud.ru (OpenAI/Gemini-совместимый формат)."""
+    def decode_candidate(value) -> bytes | None:
+        if not value:
+            return None
+        if isinstance(value, dict):
+            if value.get('b64_json'):
+                return base64.b64decode(value['b64_json'])
+            if isinstance(value.get('image_url'), dict) and value['image_url'].get('url'):
+                return decode_candidate(value['image_url']['url'])
+            if value.get('url'):
+                return decode_candidate(value['url'])
+            if value.get('data'):
+                return decode_candidate(value['data'])
+            return None
+        if not isinstance(value, str):
+            return None
+        s = value.strip()
+        m = re.search(r'data:image/[a-zA-Z0-9.+-]+;base64,([A-Za-z0-9+/=\s]+)', s)
+        if m:
+            return base64.b64decode(re.sub(r'\s+', '', m.group(1)))
+        if s.startswith(('http://', 'https://')):
+            r = requests.get(s, timeout=120)
+            r.raise_for_status()
+            return r.content
+        if len(s) > 256 and re.fullmatch(r'[A-Za-z0-9+/=\s]+', s):
+            try:
+                return base64.b64decode(re.sub(r'\s+', '', s))
+            except Exception:
+                return None
+        return None
+
+    for item in payload.get('data') or []:
+        b = decode_candidate(item)
+        if b:
+            return b
+
+    for choice in payload.get('choices') or []:
+        msg = choice.get('message') or {}
+        for img in msg.get('images') or []:
+            b = decode_candidate(img)
+            if b:
+                return b
+        content = msg.get('content')
+        if isinstance(content, list):
+            for part in content:
+                b = decode_candidate(part)
+                if b:
+                    return b
+        elif isinstance(content, str):
+            b = decode_candidate(content)
+            if b:
+                return b
+
+    raise RuntimeError(f"Cloud.ru image response has no image data: {str(payload)[:500]}")
+
+
+def generate_cloudru_image(prompt: str, output_path: str | Path, *, quota_reserved: bool = False) -> dict:
+    """Генерация одного изображения через Cloud.ru Foundation Models."""
+    api_key = (os.getenv('OPENROUTER_API_KEY') or os.getenv('CLOUDRU_API_KEY') or '').strip()
+    if not api_key:
+        raise RuntimeError('OPENROUTER_API_KEY (Cloud.ru Key Secret) не настроен')
+
+    base_url = os.getenv('CLOUDRU_BASE_URL', 'https://foundation-models.api.cloud.ru/v1').strip().rstrip('/')
+    model = os.getenv('CLOUDRU_IMAGE_MODEL', 'google/gemini-3.1-flash-lite-image').strip()
+    url = f"{base_url}/chat/completions"
+
+    headers = {
+        'Authorization': f'Bearer {api_key}',
+        'Content-Type': 'application/json',
+    }
+    base_body = {
+        'model': model,
+        'messages': [{'role': 'user', 'content': prompt}],
+        'temperature': 0.4,
+    }
+
+    response = None
+    for extra in ({'modalities': ['image', 'text']}, {}):
+        body = dict(base_body, **extra)
+        response = requests.post(url, headers=headers, json=body, timeout=180)
+        if response.status_code == 400 and 'modalities' in extra:
+            log.warning('Cloud.ru rejected modalities, retrying without: %s', response.text[:300])
+            continue
+        break
+
+    if not response.ok:
+        raise RuntimeError(f"Cloud.ru image error {response.status_code}: {response.text[:500]}")
+
+    payload = response.json()
+    raw = _extract_image_bytes(payload)
+
+    image = Image.open(io.BytesIO(raw))
+    image.load()
+    if image.width <= 0 or image.height <= 0:
+        raise RuntimeError('Generated image has invalid dimensions')
+
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if image.mode != 'RGB':
+        if 'A' in image.getbands():
+            bg = Image.new('RGB', image.size, (255, 255, 255))
+            bg.paste(image, mask=image.split()[-1])
+            image = bg
+        else:
+            image = image.convert('RGB')
+    image.save(path, format='JPEG', quality=92, optimize=True)
+
+    usage = payload.get('usage') or {}
+    return {
+        'path': str(path),
+        'resolution': [image.width, image.height],
+        'neurons': 0.0,
+        'model': model,
+        'steps': 0,
+        'usage': usage,
+    }
+
