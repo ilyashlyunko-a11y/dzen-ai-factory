@@ -56,7 +56,7 @@ jobs:
           echo "OPENROUTER_EDITOR_MODEL=openai/gpt-oss-120b"
           echo "YANDEX_API_KEY=$YANDEX_API_KEY"
           echo "YANDEX_FOLDER_ID=$YANDEX_FOLDER_ID"
-          echo "YANDEX_MODEL=yandexgpt-5-lite/latest"
+          echo "YANDEX_MODEL=yandexgpt-5.1"
           echo "TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN"
           echo "TELEGRAM_CHAT_ID=$TELEGRAM_CHAT_ID"
           echo "CLOUDFLARE_API_TOKEN=$CLOUDFLARE_API_TOKEN"
