@@ -571,3 +571,6 @@ def generate_cloudru_image(prompt: str, output_path: str | Path, *, quota_reserv
         'usage': usage,
     }
 
+
+# Перезаписываем старое имя, чтобы image_batch.py вызывал новый генератор Cloud.ru
+generate_cloudflare_image = generate_cloudru_image
