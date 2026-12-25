@@ -253,7 +253,7 @@ def _draft(topic: dict) -> dict:
         if not OPENROUTER_API_KEY:
             raise RuntimeError("OPENROUTER_API_KEY не задан")
         parsed, requested_model, actual_model = _openrouter_json(
-            [DEEPSEEK_MODEL, OPENROUTER_MODEL, "openrouter/free"],
+            [DEEPSEEK_MODEL, OPENROUTER_MODEL],
             prompt,
             "Автор-аналитик",
             0.32,
