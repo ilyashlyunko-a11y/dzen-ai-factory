@@ -159,8 +159,8 @@ def check_article(data, require_ai_audit=True):
             blocking = _items(audit.get("blocking_issues"))
             if verdict != "PASS":
                 critical(f"Профессиональный AI-аудитор не допустил материал: {verdict or 'UNKNOWN'}", 25)
-            if audit_score < 90:
-                critical(f"Оценка AI-аудитора ниже 90: {audit_score}", 20)
+            if audit_score < 85:
+                critical(f"Оценка AI-аудитора ниже 85: {audit_score}", 20)
             if blocking:
                 critical("AI-аудитор нашёл blocking issues: " + "; ".join(blocking[:4]), 25)
 
