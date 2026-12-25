@@ -147,7 +147,7 @@ async function sendArticleText(env: Env, chat: string, a: any) {
 
 async function dispatchWorkflow(env: Env, workflow: string, inputs: Record<string,string>) {
   if (!env.WORKFLOW_TRIGGER_TOKEN) return { ok:false,status:0,message:"WORKFLOW_TRIGGER_TOKEN не настроен" };
-  const r = await fetch(`https://api.github.com/repos/dmirtib495/dzen-ai-factory/actions/workflows/${workflow}/dispatches`, {
+  const r = await fetch(`https://api.github.com/repos/ilyashlyunko-a11y/dzen-ai-factory/actions/workflows/${workflow}/dispatches`, {
     method: "POST",
     headers: {
       "Authorization": `Bearer ${env.WORKFLOW_TRIGGER_TOKEN}`,
