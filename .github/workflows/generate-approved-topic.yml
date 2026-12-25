@@ -41,34 +41,33 @@ jobs:
       - name: Create environment file
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           YANDEX_API_KEY: ${{ secrets.YANDEX_API_KEY }}
           YANDEX_FOLDER_ID: ${{ secrets.YANDEX_FOLDER_ID }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_AI_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
         run: |
-          {
-            echo "OPENROUTER_API_KEY=$OPENROUTER_API_KEY"
-            echo "DEEPSEEK_MODEL=openai/gpt-oss-120b"
-            echo "OPENROUTER_MODEL=deepseek-ai/DeepSeek-V4.1-Flash-1214"
-            echo "OPENROUTER_EDITOR_MODEL=Qwen/Qwen3.5-397B-A17B"
-            echo "YANDEX_MODEL=yandexgpt-lite/latest"
-            echo "YANDEX_FOLDER_ID=$YANDEX_FOLDER_ID"
-            echo "YANDEX_MODEL=yandexgpt/latest"
-            echo "TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN"
-            echo "TELEGRAM_CHAT_ID=$TELEGRAM_CHAT_ID"
-            echo "CLOUDFLARE_API_TOKEN=$CLOUDFLARE_API_TOKEN"
-            echo "CLOUDFLARE_AI_API_TOKEN=$CLOUDFLARE_AI_API_TOKEN"
-            echo "CLOUDFLARE_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID"
-            echo "CLOUDFLARE_D1_DATABASE_ID=$CLOUDFLARE_D1_DATABASE_ID"
-            echo "ARTICLES_PER_DAY=1"
-            echo "OPENROUTER_DAILY_LIMIT=50"
-            echo "TIMEZONE=Europe/Moscow"
-            echo "MIN_ARTICLE_WORDS=900"
-            echo "MAX_ARTICLE_WORDS=1400"
+         { 
+          echo "OPENROUTER_API_KEY=$OPENROUTER_API_KEY"
+          echo "DEEPSEEK_MODEL=openai/gpt-oss-120b"
+          echo "OPENROUTER_MODEL=deepseek-ai/DeepSeek-V4.1-Flash-1214"
+          echo "OPENROUTER_EDITOR_MODEL=openai/gpt-oss-120b"
+          echo "YANDEX_API_KEY=$YANDEX_API_KEY"
+          echo "YANDEX_FOLDER_ID=$YANDEX_FOLDER_ID"
+          echo "YANDEX_MODEL=yandexgpt/latest"
+          echo "TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN"
+          echo "TELEGRAM_CHAT_ID=$TELEGRAM_CHAT_ID"
+          echo "CLOUDFLARE_API_TOKEN=$CLOUDFLARE_API_TOKEN"
+          echo "CLOUDFLARE_AI_API_TOKEN=$CLOUDFLARE_AI_API_TOKEN"
+          echo "CLOUDFLARE_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID"
+          echo "CLOUDFLARE_D1_DATABASE_ID=$CLOUDFLARE_D1_DATABASE_ID"
+          echo "ARTICLES_PER_DAY=1"
+          echo "OPENROUTER_DAILY_LIMIT=50"
+          echo "TIMEZONE=Europe/Moscow"
+          echo "MIN_ARTICLE_WORDS=900"
+          echo "MAX_ARTICLE_WORDS=1400"
           } > .env
       - name: Validate Python sources
         run: python -m compileall -q .
